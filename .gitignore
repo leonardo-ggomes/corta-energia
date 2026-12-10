@@ -1,0 +1,27 @@
+# Dependências Node.js
+node_modules/
+
+# Variáveis de ambiente locais
+.env
+.env.local
+.env.*.local
+
+# Credenciais sensíveis do Firebase
+*-firebase-adminsdk-*.json
+serviceAccountKey*.json
+
+# Banco de dados SQLite local e arquivos temporários
+database/*.sqlite
+database/*.sqlite-wal
+database/*.sqlite-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Logs e arquivos temporários
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

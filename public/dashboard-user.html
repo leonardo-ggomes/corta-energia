@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENTRY - Área Individual do Usuário</title>
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/components.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Simplificada do Usuário -->
+        <aside class="app-sidebar">
+            <div class="sidebar-header">
+                <div class="brand-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">SENTRY</div>
+                    <div class="brand-sub">Portal do Docente / Servidor</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Meu Acesso</div>
+                <a href="/dashboard-user.html" class="nav-link active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    <span>Meu Histórico de Acesso</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-snippet">
+                    <div class="avatar"><span class="avatar-initials">US</span></div>
+                    <div class="user-info-text">
+                        <div class="user-name-display">Carregando...</div>
+                        <div class="user-role-display">Docente</div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary btn-icon btn-logout" title="Sair do Sistema">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                </button>
+            </div>
+        </aside>
+
+        <main class="app-main">
+            <header class="app-topbar">
+                <div class="topbar-left">
+                    <button class="mobile-menu-btn" aria-label="Abrir Menu">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <h1 class="page-title">Minha Atividade de Acesso</h1>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="status-pill status-active">
+                        <span class="pulse-dot"></span>
+                        Credencial Ativa
+                    </span>
+                    <button id="btn-refresh-user" class="btn btn-secondary btn-icon" title="Atualizar">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <!-- Métricas Pessoais -->
+                <div class="metrics-grid">
+                    <div class="glass-panel metric-card glow-hover">
+                        <div class="metric-content">
+                            <span class="metric-label">Salas com Acesso Liberado</span>
+                            <span id="user-allowed-rooms" class="metric-value">--</span>
+                            <span class="metric-sub">Permissões ativas na instituição</span>
+                        </div>
+                        <div class="metric-icon-box">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel metric-card glow-hover">
+                        <div class="metric-content">
+                            <span class="metric-label">Cartões RFID Registrados</span>
+                            <span id="user-active-cards" class="metric-value">--</span>
+                            <span class="metric-sub">Crachás vinculados à sua conta</span>
+                        </div>
+                        <div class="metric-icon-box">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel metric-card success glow-hover">
+                        <div class="metric-content">
+                            <span class="metric-label">Total de Entradas Aprovadas</span>
+                            <span id="user-total-approved" class="metric-value" style="color: var(--success);">--</span>
+                            <span class="metric-sub">Acessos físicos autorizados</span>
+                        </div>
+                        <div class="metric-icon-box success">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lista de Salas Autorizadas -->
+                <div class="glass-panel" style="padding: 24px;">
+                    <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 14px;">Salas que você pode acessar</h2>
+                    <div id="container-user-rooms" style="display: flex; gap: 12px; flex-wrap: wrap;">
+                        <span style="color: var(--text-muted); font-size: 0.88rem;">Carregando permissões...</span>
+                    </div>
+                </div>
+
+                <!-- Tabela de Histórico Pessoal -->
+                <div class="glass-panel" style="padding: 24px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+                        <div>
+                            <h2 style="font-size: 1.15rem; font-weight: 700;">Seus Registros de Acesso</h2>
+                            <p style="font-size: 0.82rem; color: var(--text-muted);">Consultas restritas ao seu usuário, em conformidade com a LGPD</p>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Data e Horário</th>
+                                    <th>Sala</th>
+                                    <th>Dispositivo Leitor</th>
+                                    <th>Cartão Utilizado</th>
+                                    <th>Decisão</th>
+                                    <th>Motivo Registrado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-user-logs">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 24px;">Carregando seus registros...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/dashboard-user.js"></script>
+</body>
+</html>

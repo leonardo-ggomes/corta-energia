@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENTRY - Painel Administrativo</title>
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/charts.css">
+    <style>
+        /* ── Painel de Filtros ── */
+        .filter-panel {
+            background: rgba(11, 15, 25, 0.6);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 20px 24px;
+            margin-bottom: 0;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .filter-toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .filter-toggle-row h2 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .filter-toggle-row p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin: 2px 0 0 0;
+        }
+
+        .filter-actions-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Collapsible body */
+        .filter-collapsible {
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height 0.35s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+
+        .filter-collapsible.open {
+            max-height: 600px;
+            opacity: 1;
+        }
+
+        .filter-body {
+            padding-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+        }
+
+        .filter-body .filter-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .filter-body .filter-field label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .filter-body .filter-field input,
+        .filter-body .filter-field select {
+            background: rgba(11, 15, 25, 0.8);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 9px 12px;
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            font-size: 0.88rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .filter-body .filter-field input:focus,
+        .filter-body .filter-field select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .filter-body .filter-field select option {
+            background: #111827;
+            color: #fff;
+        }
+
+        /* Chips de filtro ativo */
+        .active-filters-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+            min-height: 0;
+        }
+
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(14, 165, 233, 0.12);
+            border: 1px solid rgba(14, 165, 233, 0.3);
+            border-radius: var(--radius-full);
+            padding: 3px 10px 3px 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--primary);
+            cursor: default;
+        }
+
+        .filter-chip .chip-remove {
+            background: none;
+            border: none;
+            color: var(--primary);
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0;
+            line-height: 1;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+
+        .filter-chip .chip-remove:hover {
+            opacity: 1;
+        }
+
+        /* Paginação */
+        .pagination-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .pagination-info {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pagination-controls button {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 6px 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pagination-controls button:hover:not(:disabled) {
+            background: rgba(14, 165, 233, 0.12);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .pagination-controls button:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .pagination-controls button.active-page {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+
+        /* Badge contador de filtros */
+        .filter-count-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: #fff;
+            border-radius: 50%;
+            font-size: 0.7rem;
+            font-weight: 700;
+            width: 18px;
+            height: 18px;
+            margin-left: 4px;
+        }
+
+        .filter-count-badge:empty {
+            display: none;
+        }
+
+        /* Destaque suave para novo log em tempo real */
+        @keyframes newLogFlash {
+            0% {
+                background-color: rgba(16, 185, 129, 0.24);
+            }
+            100% {
+                background-color: transparent;
+            }
+        }
+
+        .row-new-realtime td {
+            animation: newLogFlash 2.2s ease-out;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Lateral -->
+        <aside class="app-sidebar">
+            <div class="sidebar-header">
+                <div class="brand-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">SENTRY</div>
+                    <div class="brand-sub">Controle de Acesso IoT</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Principal</div>
+                <a href="/dashboard-admin.html" class="nav-link active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <rect width="7" height="9" x="3" y="3" rx="1" />
+                        <rect width="7" height="5" x="14" y="3" rx="1" />
+                        <rect width="7" height="9" x="14" y="12" rx="1" />
+                        <rect width="7" height="5" x="3" y="16" rx="1" />
+                    </svg>
+                    <span>Dashboard Geral</span>
+                </a>
+
+                <div class="nav-section-title">Administração</div>
+                <a href="/users.html" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    <span>Usuários</span>
+                </a>
+                <a href="/rooms.html" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M3 21h18" />
+                        <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16" />
+                        <path d="M9 9h1" />
+                        <path d="M9 13h1" />
+                        <path d="M9 17h1" />
+                        <path d="M14 9h1" />
+                        <path d="M14 13h1" />
+                        <path d="M14 17h1" />
+                    </svg>
+                    <span>Salas & Portas</span>
+                </a>
+                <a href="/room-usage.html" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <circle cx="12" cy="12" r="10" />
+                        <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <span>Uso das Salas</span>
+                </a>
+                <a href="/devices.html" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <rect x="4" y="4" width="16" height="16" rx="2" />
+                        <rect x="9" y="9" width="6" height="6" />
+                        <line x1="9" y1="1" x2="9" y2="4" />
+                        <line x1="15" y1="1" x2="15" y2="4" />
+                        <line x1="9" y1="20" x2="9" y2="23" />
+                        <line x1="15" y1="20" x2="15" y2="23" />
+                        <line x1="20" y1="9" x2="23" y2="9" />
+                        <line x1="20" y1="14" x2="23" y2="14" />
+                        <line x1="1" y1="9" x2="4" y2="9" />
+                        <line x1="1" y1="14" x2="4" y2="14" />
+                    </svg>
+                    <span>Dispositivos ESP32</span>
+                </a>
+                <a href="/permissions.html" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    <span>Permissões de Acesso</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-snippet">
+                    <div class="avatar"><span class="avatar-initials">AD</span></div>
+                    <div class="user-info-text">
+                        <div class="user-name-display">Carregando...</div>
+                        <div class="user-role-display">Coordenação</div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary btn-icon btn-logout" title="Sair do Sistema">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Área Principal -->
+        <main class="app-main">
+            <!-- Topbar -->
+            <header class="app-topbar">
+                <div class="topbar-left">
+                    <button class="mobile-menu-btn" aria-label="Abrir Menu">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="3" y1="12" x2="21" y2="12" />
+                            <line x1="3" y1="6" x2="21" y2="6" />
+                            <line x1="3" y1="18" x2="21" y2="18" />
+                        </svg>
+                    </button>
+                    <h1 class="page-title">Painel de Monitoramento Geral</h1>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="status-pill status-active">
+                        <span class="pulse-dot"></span>
+                        Servidor Online
+                    </span>
+                    <button id="btn-refresh-dashboard" class="btn btn-secondary btn-icon" title="Atualizar Dados">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Conteúdo -->
+            <div class="content-body">
+                <!-- Alerta de Dispositivos Desconectados (Se houver) -->
+                <div id="offline-alert-box" style="display: none;" class="glass-panel"
+                    style="padding: 18px 24px; border-left: 4px solid var(--warning);">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 14px;">
+                            <div
+                                style="width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--warning-bg); color: var(--warning); display: flex; align-items: center; justify-content: center;">
+                                ⚠
+                            </div>
+                            <div>
+                                <div style="font-weight: 700; color: #fff;">Atenção: Controladores ESP32 Desconectados
+                                </div>
+                                <div id="offline-alert-text" style="font-size: 0.85rem; color: var(--text-secondary);">
+                                    Um ou mais dispositivos estão sem comunicação recente.</div>
+                            </div>
+                        </div>
+                        <a href="/devices.html" class="btn btn-secondary" style="font-size: 0.82rem;">Ver
+                            Dispositivos</a>
+                    </div>
+                </div>
+
+                <!-- Grid de Métricas Principais -->
+                <div class="metrics-grid">
+                    <div class="glass-panel metric-card glow-hover">
+                        <div class="metric-content">
+                            <span class="metric-label">Salas Monitoradas</span>
+                            <span id="metric-total-rooms" class="metric-value">--</span>
+                            <span id="metric-active-rooms" class="metric-sub">-- salas ativas</span>
+                        </div>
+                        <div class="metric-icon-box">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M3 21h18" />
+                                <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel metric-card glow-hover">
+                        <div class="metric-content">
+                            <span class="metric-label">ESP32 Conectados</span>
+                            <span id="metric-online-devices" class="metric-value">--</span>
+                            <span id="metric-total-devices" class="metric-sub">-- total cadastrados</span>
+                        </div>
+                        <div class="metric-icon-box">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <rect x="4" y="4" width="16" height="16" rx="2" />
+                                <rect x="9" y="9" width="6" height="6" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel metric-card success glow-hover">
+                        <div class="metric-content">
+                            <span class="metric-label">Acessos Aprovados</span>
+                            <span id="metric-approved-count" class="metric-value"
+                                style="color: var(--success);">--</span>
+                            <span id="metric-total-attempts" class="metric-sub">de -- tentativas totais</span>
+                        </div>
+                        <div class="metric-icon-box success">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="m9 12 2 2 4-4" />
+                                <circle cx="12" cy="12" r="10" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel metric-card danger glow-hover">
+                        <div class="metric-content">
+                            <span class="metric-label">Acessos Recusados</span>
+                            <span id="metric-denied-count" class="metric-value" style="color: var(--danger);">--</span>
+                            <span class="metric-sub">Sem permissão ou desconhecido</span>
+                        </div>
+                        <div class="metric-icon-box danger">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="15" y1="9" x2="9" y2="15" />
+                                <line x1="9" y1="9" x2="15" y2="15" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráfico e Resumo de Decisões -->
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;" class="dashboard-charts-grid">
+                    <div class="glass-panel chart-card">
+                        <div class="chart-header">
+                            <div>
+                                <h2 class="chart-title">Distribuição de Tentativas de Acesso</h2>
+                                <p class="chart-subtitle">Volume estimado por período com base no histórico</p>
+                            </div>
+                        </div>
+
+                        <div class="chart-bars-container" id="chart-bars-flow">
+                            <!-- Injetado dinamicamente via JS -->
+                        </div>
+                    </div>
+
+                    <div class="glass-panel chart-card"
+                        style="display: flex; flex-direction: column; justify-content: space-between;">
+                        <div>
+                            <div class="chart-header" style="margin-bottom: 14px;">
+                                <h2 class="chart-title">Taxa de Decisão</h2>
+                            </div>
+                            <p class="chart-subtitle">Proporção global de decisões emitidas pelo backend</p>
+
+                            <div class="segmented-progress">
+                                <div id="seg-approved" class="progress-segment approved" style="width: 70%;"></div>
+                                <div id="seg-denied" class="progress-segment denied" style="width: 25%;"></div>
+                                <div id="seg-error" class="progress-segment error" style="width: 5%;"></div>
+                            </div>
+
+                            <div class="legend-row"
+                                style="flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px;">
+                                <div class="legend-item"><span class="legend-dot approved"></span> Aprovados (<span
+                                        id="lbl-approved-pct">0%</span>)</div>
+                                <div class="legend-item"><span class="legend-dot denied"></span> Recusados (<span
+                                        id="lbl-denied-pct">0%</span>)</div>
+                                <div class="legend-item"><span class="legend-dot error"></span> Erros/Falhas (<span
+                                        id="lbl-error-pct">0%</span>)</div>
+                            </div>
+                        </div>
+
+                        <div
+                            style="font-size: 0.78rem; color: var(--text-muted); padding-top: 16px; border-top: 1px solid var(--border-subtle);">
+                            🛡️ <strong>Regra de Segurança:</strong> Em falhas de banco ou conexões inválidas, a
+                            fechadura física nunca é destravada.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Testador / Simulador Rápido de Leitura RFID -->
+                <div class="glass-panel" style="margin-bottom: 24px; padding: 20px; background: rgba(79, 70, 229, 0.08); border: 1px dashed rgba(99, 102, 241, 0.4);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px;">
+                                <span>💳</span> Testador de Leitura de Cartão RFID (Simulador Integrado)
+                            </h3>
+                            <p style="margin: 4px 0 0 0; font-size: 0.82rem; color: var(--text-muted);">
+                                Simule a passagem de um cartão na fechadura <strong>ESP32-ELETRO-A</strong> para validar permissões e gerar auditoria no banco em tempo real.
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                            <input type="text" id="sim-admin-uid" placeholder="UID RFID (ex: 00A1B2C3D4)" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--bg-card); color: #fff; font-size: 0.85rem; width: 220px; text-transform: uppercase;">
+                            <button class="btn btn-primary btn-sm" onclick="simularLeituraAdmin()">⚡ Testar Leitura</button>
+                            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('sim-admin-uid').value='00A1B2C3D4'; simularLeituraAdmin();" title="Prof. José (Autorizado)">Prof. José</button>
+                            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('sim-admin-uid').value='11E2F3A4B5'; simularLeituraAdmin();" title="Prof. Ronaldo">Prof. Ronaldo</button>
+                            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('sim-admin-uid').value='99DEADBEEF'; simularLeituraAdmin();" title="Cartão Revogado">Revogado</button>
+                            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('sim-admin-uid').value='55AABBCCDD'; simularLeituraAdmin();" title="Carlos Inativo">Inativo</button>
+                        </div>
+                    </div>
+                    <div id="sim-admin-feedback" style="margin-top: 12px; font-size: 0.85rem; font-weight: 600; display: none;"></div>
+                </div>
+
+                <!-- Painel de Filtros dos Logs de Acesso -->
+                <div class="glass-panel filter-panel">
+                    <div class="filter-toggle-row">
+                        <div>
+                            <h2>Logs de Acesso Registradas</h2>
+                            <p>Filtre e pesquise eventos processados pelas fechaduras em tempo real</p>
+                        </div>
+                        <div class="filter-actions-row">
+                            <span id="realtime-status-badge" class="status-pill status-active" style="font-size: 0.72rem;" title="Atualização automática via Server-Sent Events">
+                                <span class="pulse-dot"></span>
+                                Tempo Real
+                            </span>
+                            <span id="logs-total-badge" style="font-size:0.82rem; color:var(--text-muted);"></span>
+                            <button id="btn-clear-filters" class="btn btn-secondary"
+                                style="font-size:0.82rem; display:none;" title="Limpar todos os filtros">
+                                ✕ Limpar Filtros
+                            </button>
+                            <button id="btn-toggle-filters" class="btn btn-secondary" style="font-size:0.85rem;"
+                                aria-expanded="false">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2">
+                                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                                </svg>
+                                Filtros
+                                <span id="filter-count-badge" class="filter-count-badge"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Área colapsável de filtros -->
+                    <div id="filter-collapsible" class="filter-collapsible">
+                        <div class="filter-body">
+                            <!-- Decisão -->
+                            <div class="filter-field">
+                                <label for="filter-decision">Decisão</label>
+                                <select id="filter-decision">
+                                    <option value="">Todas as decisões</option>
+                                    <option value="APPROVED">✓ Aprovados</option>
+                                    <option value="DENIED">✕ Recusados</option>
+                                    <option value="ERROR">⚠ Erros / Falha</option>
+                                </select>
+                            </div>
+
+                            <!-- Sala -->
+                            <div class="filter-field">
+                                <label for="filter-room">Sala</label>
+                                <select id="filter-room">
+                                    <option value="">Todas as salas</option>
+                                </select>
+                            </div>
+
+                            <!-- Dispositivo -->
+                            <div class="filter-field">
+                                <label for="filter-device">Dispositivo ESP32</label>
+                                <select id="filter-device">
+                                    <option value="">Todos os dispositivos</option>
+                                </select>
+                            </div>
+
+                            <!-- Usuário -->
+                            <div class="filter-field">
+                                <label for="filter-user">Usuário que acessou</label>
+                                <select id="filter-user">
+                                    <option value="">Todos os usuários</option>
+                                </select>
+                            </div>
+
+                            <!-- UID RFID -->
+                            <div class="filter-field">
+                                <label for="filter-rfid">UID RFID</label>
+                                <input type="text" id="filter-rfid" placeholder="Ex: A3:1F:9C:2B" autocomplete="off"
+                                    spellcheck="false">
+                            </div>
+
+                            <!-- Data Inicial -->
+                            <div class="filter-field">
+                                <label for="filter-date-start">Data Inicial</label>
+                                <input type="datetime-local" id="filter-date-start">
+                            </div>
+
+                            <!-- Data Final -->
+                            <div class="filter-field">
+                                <label for="filter-date-end">Data Final</label>
+                                <input type="datetime-local" id="filter-date-end">
+                            </div>
+
+                            <!-- Botão Aplicar -->
+                            <div class="filter-field" style="justify-content: flex-end;">
+                                <label style="visibility:hidden;">_</label>
+                                <button id="btn-apply-filters" class="btn btn-primary" style="width:100%;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.2">
+                                        <circle cx="11" cy="11" r="8" />
+                                        <path d="m21 21-4.35-4.35" />
+                                    </svg>
+                                    Aplicar Filtros
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Chips de filtros ativos -->
+                        <div id="active-filters-row" class="active-filters-row"></div>
+                    </div>
+
+                    <!-- Separador -->
+                    <div style="border-top: 1px solid var(--border-subtle); margin-top: 20px; padding-top: 20px;">
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Horário</th>
+                                        <th>Sala</th>
+                                        <th>Dispositivo</th>
+                                        <th>Pessoa / Usuário</th>
+                                        <th>UID RFID</th>
+                                        <th>Decisão</th>
+                                        <th>Motivo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-recent-logs">
+                                    <tr>
+                                        <td colspan="7" style="text-align: center; padding: 30px;">Carregando
+                                            registros...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Paginação -->
+                        <div class="pagination-row">
+                            <span id="pagination-info" class="pagination-info">Carregando...</span>
+                            <div id="pagination-controls" class="pagination-controls"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/dashboard-admin.js"></script>
+</body>
+
+</html>
