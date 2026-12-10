@@ -1,0 +1,75 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // SENTRY - REGRAS DE SEGURANÇA DO CLOUD FIRESTORE
+    // =========================================================================
+    // Observação importante:
+    // O backend Express do SENTRY se comunica com o Firebase através do
+    // Firebase Admin SDK (privilegiado). O Admin SDK ignora estas regras de segurança.
+    // As regras abaixo protegem suas coleções contra acessos diretos não autorizados
+    // vindos de clientes públicos (web / mobile / postman) caso as chaves públicas
+    // do Firebase sejam expostas.
+    // =========================================================================
+
+    // Bloqueio padrão para coleções internas e contadores de IDs
+    match /_counters/{document=**} {
+      allow read, write: if false; // Somente o servidor (Admin SDK) pode acessar
+    }
+
+    // Coleção de Perfis de Acesso (roles) - Leitura pública ou autenticada, escrita apenas backend
+    match /roles/{roleId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Coleção de Usuários (users)
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Modificações apenas via API backend
+    }
+
+    // Coleção de Salas (rooms)
+    match /rooms/{roomId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Coleção de Dispositivos Controladores (devices)
+    match /devices/{deviceId} {
+      allow read, write: if false; // Contém api_key_hash sensível; acesso estrito backend
+    }
+
+    // Coleção de Cartões RFID (rfid_cards)
+    match /rfid_cards/{cardId} {
+      allow read: if request.auth != null && request.auth.uid == resource.data.user_id;
+      allow write: if false;
+    }
+
+    // Coleção de Permissões de Acesso (access_permissions)
+    match /access_permissions/{permId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Coleção de Histórico de Acesso (access_logs)
+    match /access_logs/{logId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Auditoria imutável, apenas backend grava
+    }
+
+    // Coleção de Notificações Administrativas (notifications)
+    match /notifications/{notifId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Coleção de Auditoria Administrativa (admin_audit_logs)
+    match /admin_audit_logs/{auditId} {
+      allow read, write: if false; // Apenas backend
+    }
+  }
+}
+
