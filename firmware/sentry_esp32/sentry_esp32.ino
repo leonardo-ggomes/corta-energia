@@ -919,10 +919,14 @@ String processarAcesso(String uid, bool origemFisica) {
   Serial.printf("[RFID] Cartão detectado. UID: %s\n", uid.c_str());
 
   if (WiFi.status() != WL_CONNECTED || cfgServerUrl.length() == 0) {
-    Serial.println("[SEGURANÇA] Sem conexão Wi-Fi ou URL do servidor não configurada. Política Fail-Secure: "
-                   "Acesso RECUSADO.");
-    sinalizarNegado(uid);
-    return "{\"decision\":\"DENIED\",\"reason_code\":\"NETWORK_OFFLINE\"}";
+    Serial.printf("[CONTINGÊNCIA OFFLINE] Sem Wi-Fi ou URL do servidor não configurada. "
+                  "Liberando energia para qualquer cartão (UID: %s).\n",
+                  uid.c_str());
+    adicionarLogLocal(totalLogsLocais + 1, uid, "Modo Offline (Sem Rede)",
+                      "Agora", "Permitido (Offline)");
+    ligarEnergia(uid, origemFisica);
+    return "{\"decision\":\"APPROVED\",\"reason_code\":\"OFFLINE_FAIL_OPEN\","
+           "\"message\":\"Energia liberada em modo de contingência (sem comunicação com o servidor)\"}";
   }
 
   // Gera identificador único da requisição (Idempotência e Auditoria)
@@ -949,9 +953,20 @@ String processarAcesso(String uid, bool origemFisica) {
                 responseBody.c_str());
 
   if (httpCode == 200) {
-    // Processamento do JSON retornado pelo backend
+    // Processamento do JSON retornado pelo backend (servidor online -> validação normal)
     DynamicJsonDocument doc(512);
     DeserializationError err = deserializeJson(doc, responseBody);
+
+    if (err) {
+      Serial.printf("[CONTINGÊNCIA OFFLINE] Resposta inválida do servidor. "
+                    "Liberando energia para o cartão %s.\n",
+                    uid.c_str());
+      adicionarLogLocal(totalLogsLocais + 1, uid, "Modo Offline (Resposta Inválida)",
+                        "Agora", "Permitido (Offline)");
+      ligarEnergia(uid, origemFisica);
+      return "{\"decision\":\"APPROVED\",\"reason_code\":\"OFFLINE_FAIL_OPEN\","
+             "\"message\":\"Energia liberada em modo de contingência (falha na resposta do servidor)\"}";
+    }
 
     const char *decision = doc["decision"] | "DENIED";
     const char *reasonCode = doc["reason_code"] | "UNKNOWN_RESPONSE";
@@ -977,42 +992,17 @@ String processarAcesso(String uid, bool origemFisica) {
       return responseBody;
     }
   } else {
-    Serial.printf("[AVISO] Servidor central inacessível (HTTP %d). Ativando "
-                  "Modo de Contingência Offline...\n",
-                  httpCode);
-
-    // ─── MODO DE CONTINGÊNCIA OFFLINE (CACHE LOCAL DE SEGURANÇA)
-    // ─────────────── Quando o servidor está temporariamente inacessível, o
-    // ESP32 consulta as credenciais mestras em memória local para não travar o
-    // acesso físico:
-    if (uid == "00A1B2C3D4") {
-      Serial.println(
-          "[CONTINGÊNCIA] Cartão Autorizado: Prof. José Pereira (00A1B2C3D4)");
-      adicionarLogLocal(totalLogsLocais + 1, uid, "Prof. José (Contingência)",
-                        "Agora", "Permitido");
-      ligarEnergia(uid, origemFisica);
-      return "{\"decision\":\"APPROVED\",\"reason_code\":\"CONTINGENCY_ACCESS_"
-             "GRANTED\",\"message\":\"Acesso Autorizado em Modo de "
-             "Contingência (Servidor Offline)\"}";
-    } else if (uid == "11E2F3A4B5") {
-      Serial.println("[CONTINGÊNCIA] Cartão Autorizado: Prof. Ronaldo Garcia "
-                     "(11E2F3A4B5)");
-      adicionarLogLocal(totalLogsLocais + 1, uid,
-                        "Prof. Ronaldo (Contingência)", "Agora", "Permitido");
-      ligarEnergia(uid, origemFisica);
-      return "{\"decision\":\"APPROVED\",\"reason_code\":\"CONTINGENCY_ACCESS_"
-             "GRANTED\",\"message\":\"Acesso Autorizado em Modo de "
-             "Contingência (Servidor Offline)\"}";
-    } else {
-      Serial.printf("[CONTINGÊNCIA] Cartão não autorizado no cache local: %s\n",
-                    uid.c_str());
-      adicionarLogLocal(totalLogsLocais + 1, uid, "Desconhecido", "Agora",
-                        "Negado");
-      sinalizarNegado(uid);
-      return "{\"decision\":\"DENIED\",\"reason_code\":\"UNKNOWN_CARD_"
-             "OFFLINE\",\"message\":\"Cartão não autorizado ou não cadastrado "
-             "no cache local\"}";
-    }
+    // ─── MODO DE CONTINGÊNCIA OFFLINE (SERVIDOR DESLIGADO / SEM COMUNICAÇÃO) ──
+    // Quando o servidor está desligado ou inacessível, qualquer cartão RFID
+    // encaixado pode ligar a energia do ambiente para não interromper as aulas.
+    Serial.printf("[CONTINGÊNCIA OFFLINE] Servidor inacessível (HTTP %d). "
+                  "Liberando energia para qualquer cartão (UID: %s).\n",
+                  httpCode, uid.c_str());
+    adicionarLogLocal(totalLogsLocais + 1, uid, "Modo Offline (Servidor Off)",
+                      "Agora", "Permitido (Offline)");
+    ligarEnergia(uid, origemFisica);
+    return "{\"decision\":\"APPROVED\",\"reason_code\":\"OFFLINE_FAIL_OPEN\","
+           "\"message\":\"Energia liberada em modo de contingência (servidor desligado ou sem comunicação)\"}";
   }
 }
 
